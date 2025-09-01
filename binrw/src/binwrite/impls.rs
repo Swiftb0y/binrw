@@ -1,6 +1,5 @@
 use crate::{
-    io::{Seek, Write},
-    BinResult, BinWrite, Endian,
+    io::{Seek, Write}, meta::WriteEndian, BinResult, BinWrite, Endian
 };
 #[cfg(not(feature = "std"))]
 use alloc::{boxed::Box, vec::Vec};
@@ -219,6 +218,36 @@ impl BinWrite for () {
     ) -> BinResult<()> {
         Ok(())
     }
+}
+
+impl<T, It> BinWrite for crate::Itered<It>
+where
+    It: Iterator<Item=T>,
+    It: Clone,
+    T: BinWrite,
+    for <'a> T::Args<'a>: Clone,
+{
+    type Args<'a> = T::Args<'a>;
+
+    fn write_options<W: Write + Seek>(
+        &self,
+        writer: &mut W,
+        endian: Endian,
+        args: Self::Args<'_>,
+    ) -> BinResult<()> {
+        for val in self.0.clone() {
+            val.write_options(writer, endian, args.clone())?
+        }
+        Ok(())
+    }
+}
+
+impl<T, It> WriteEndian for crate::Itered<It>
+where
+    It: Iterator<Item=T>,
+    T: WriteEndian
+{
+    const ENDIAN: crate::meta::EndianKind = T::ENDIAN;
 }
 
 macro_rules! binwrite_tuple_impl {

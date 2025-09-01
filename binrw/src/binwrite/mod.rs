@@ -290,3 +290,42 @@ pub trait BinWriterExt: Write + Seek + Sized {
 }
 
 impl<W: Write + Seek + Sized> BinWriterExt for W {}
+
+/// A wrapper type for iterators to enable generic writing.
+///
+/// `Itered<T>` is a transparent wrapper around an iterator or any type,
+/// introduced to allow writing any iterator without interfering with
+/// more specialized trait implementations. It is not intended for direct use;
+/// instead, use the [IntoItered::itered] function to construct an `Itered` value when
+/// you need to write a generic iterator.
+#[repr(transparent)]
+#[derive(Debug, Clone)]
+pub struct Itered<T: ?Sized>(T);
+
+/// Extension trait to convert an iterator into an [`Itered`] wrapper.
+///
+/// The [`IntoItered`] trait provides the [`itered`](Self::itered) method, which wraps an iterator
+/// in the [`Itered`] type. This enables generic writing of iterators using the binrw crate's
+/// serialization mechanisms, without interfering with more specialized trait implementations.
+///
+/// # Example
+///
+/// ```
+/// # let mut output = binrw::io::Cursor::new(vec![]);
+/// use binrw::{BinWrite, IntoItered};
+/// (1u8..=3).itered().write(&mut output).unwrap();
+/// # assert_eq!(output.into_inner(), b"\x01\x02\x03");
+/// ```
+pub trait IntoItered {
+    /// Wraps `self` in an [`Itered`] for generic writing.
+    ///
+    /// Returns an [`Itered`] containing the iterator, which can then be serialized
+    /// using binrw's writing traits.
+    fn itered(self) -> Itered<Self>;
+}
+
+impl<T: Iterator> IntoItered for T {
+    fn itered(self) -> Itered<T> {
+        Itered(self)
+    }
+}

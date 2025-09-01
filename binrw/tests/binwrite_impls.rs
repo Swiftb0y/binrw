@@ -123,3 +123,18 @@ fn vec_i8() {
     vec![-1_i8; 4].write(&mut output).unwrap();
     assert_eq!(output.into_inner(), b"\xff\xff\xff\xff");
 }
+
+#[test]
+fn itered_test() {
+    use binrw::{BinWrite, IntoItered};
+
+    let itered_data =(1u8..4)
+        .chain(std::iter::repeat_n(4, 4))
+        .into_iter()
+        .itered();
+
+    let mut output = binrw::io::Cursor::new(vec![]);
+    itered_data.write(&mut output).unwrap();
+
+    assert_eq!(output.into_inner(), b"\x01\x02\x03\x04\x04\x04\x04");
+}
